@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | Upgrade Required{% endblock %}
+{% block content %}
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">DATABASE UPGRADE REQUIRED</div>
+        </div>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+</div>
+<div class="feature-upgrade-card">
+    <h1>{{ feature }} are not enabled yet</h1>
+    <p>This feature requires the additive schema migration <code>{{ migration_version }}</code>.</p>
+    <p>No schema changes are applied automatically when the Flask app starts. Back up and verify the configured database, review the migration, and obtain approval before applying it.</p>
+    <p>Your existing accounts, expenses, income, and legacy budgets remain available while this feature is disabled.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | Savings Goals{% endblock %}
+{% block content %}
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">SAVINGS GOALS</div>
+        </div>
+    </div>
+    <div class="topnav-right">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Dashboard</a>
+        <a href="{{ url_for('transactions') }}" class="btn btn-ghost">Transactions</a>
+        <a href="{{ url_for('recurring_transactions') }}" class="btn btn-ghost">Recurring</a>
+        <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">⏻&nbsp;&nbsp;LOGOUT</button>
+        </form>
+    </div>
+</div>
+
+<div class="section-header">
+    <span class="icon">🏆</span>
+    <span class="title">Savings goals</span>
+    <div class="rule"></div>
+</div>
+<p class="budget-threshold-note">
+    Goal balances show what you have allocated toward goals. They are not a bank balance and do not change income or expense totals.
+</p>
+<section class="goal-summary-grid" aria-label="Savings goal summary">
+    <article class="goal-summary-card"><span>Active goals</span><strong>{{ totals.count }}</strong></article>
+    <article class="goal-summary-card"><span>Combined target</span><strong>₹{{ "%.2f"|format(totals.target) }}</strong></article>
+    <article class="goal-summary-card"><span>Allocated to goals</span><strong>₹{{ "%.2f"|format(totals.saved) }}</strong></article>
+    <article class="goal-summary-card"><span>Still needed</span><strong>₹{{ "%.2f"|format(totals.remaining) }}</strong></article>
+</section>
+<div class="goal-overall-progress">
+    <div class="goal-meta"><span>Overall progress</span><span>{{ "%.1f"|format(totals.progress) }}%</span></div>
+    <div class="budget-track" role="progressbar" aria-label="Overall savings goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ '%.1f'|format(totals.progress) }}">
+        <div style="width: {{ totals.progress }}%;"></div>
+    </div>
+</div>
+
+<form class="goal-filter-form" method="GET" action="{{ url_for('savings_goals') }}">
+    <div class="form-group">
+        <label for="goal-search">Search goals</label>
+        <input class="form-input" id="goal-search" name="search" value="{{ search }}" maxlength="120" placeholder="Name, category, or details">
+    </div>
+    <div class="form-group">
+        <label for="goal-status">Status</label>
+        <select class="form-select" id="goal-status" name="status">
+            {% for value, label in [('', 'All active'), ('active', 'Active'), ('paused', 'Paused'), ('completed', 'Completed'), ('archived', 'Archived')] %}
+            <option value="{{ value }}" {{ 'selected' if selected_status == value else '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="goal-sort">Sort by</label>
+        <select class="form-select" id="goal-sort" name="sort">
+            {% for value, label in [('deadline', 'Target date'), ('progress', 'Progress'), ('amount', 'Target amount'), ('name', 'Name')] %}
+            <option value="{{ value }}" {{ 'selected' if sort == value else '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-ghost" type="submit">Apply filters</button>
+</form>
+
+{% if not include_archived and selected_status != 'archived' %}
+<form class="goal-create-form" method="POST" action="{{ url_for('savings_goals') }}" data-submit-once>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+        <label for="goal-name">Goal name</label>
+        <input class="form-input" id="goal-name" name="name" maxlength="120" placeholder="Emergency fund" required>
+    </div>
+    <div class="form-group">
+        <label for="goal-target">Target amount (₹)</label>
+        <input class="form-input" id="goal-target" name="target_amount" type="number" min="0.01" step="0.01" required>
+    </div>
+    <div class="form-group">
+        <label for="goal-initial">Already saved (₹)</label>
+        <input class="form-input" id="goal-initial" name="initial_amount" type="number" min="0" step="0.01" value="0">
+    </div>
+    <div class="form-group">
+        <label for="goal-deadline-new">Target date</label>
+        <input class="form-input" id="goal-deadline-new" name="deadline" type="date">
+    </div>
+    <div class="form-group">
+        <label for="goal-category-new">Category</label>
+        <input class="form-input" id="goal-category-new" name="category" maxlength="120" placeholder="Emergency, travel, home">
+    </div>
+    <div class="form-group">
+        <label for="goal-description-new">Description</label>
+        <input class="form-input" id="goal-description-new" name="description" maxlength="1000" placeholder="What are you saving for?">
+    </div>
+    <div class="form-group">
+        <label for="goal-color-new">Color</label>
+        <select class="form-select" id="goal-color-new" name="color">
+            <option value="#00ffa3">Emerald</option>
+            <option value="#7c3aff">Violet</option>
+            <option value="#ff2d78">Rose</option>
+            <option value="#38bdf8">Blue</option>
+            <option value="#fbbf24">Amber</option>
+        </select>
+    </div>
+    <button class="btn" type="submit">Create goal</button>
+</form>
+{% endif %}
+
+<div class="goal-page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('savings_goals', archived='1' if not include_archived else None) }}">
+        {{ 'Show active goals' if include_archived else 'Show archived goals' }}
+    </a>
+</div>
+{% if goals %}
+<div class="goal-grid">
+    {% for goal in goals %}
+    <article class="goal-card {{ 'goal-overdue' if goal.is_overdue else '' }}" style="--goal-color: {{ goal.color }};">
+        <div class="goal-card-heading">
+            <div>
+                <span class="goal-status status-{{ goal.status }}">{{ 'Overdue' if goal.is_overdue else goal.status|title }}</span>
+                <h2>{{ goal.name }}</h2>
+                {% if goal.category %}<span class="goal-category">{{ goal.category }}</span>{% endif %}
+            </div>
+            {% if goal.status == 'active' %}
+            <a class="btn btn-ghost" href="{{ url_for('edit_savings_goal', goal_id=goal.id) }}">Edit</a>
+            {% endif %}
+        </div>
+        <div class="goal-amounts">
+            <strong>₹{{ "%.2f"|format(goal.saved_amount) }}</strong>
+            <span>of ₹{{ "%.2f"|format(goal.target_amount) }}</span>
+        </div>
+        <div class="budget-track" role="progressbar" aria-label="{{ goal.name }} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ '%.1f'|format(goal.progress) }}">
+            <div style="width: {{ goal.progress }}%; background: {{ goal.color }};"></div>
+        </div>
+        <div class="goal-meta">
+            <span>{{ "%.1f"|format(goal.progress) }}% complete</span>
+            <span>₹{{ "%.2f"|format(goal.remaining) }} remaining</span>
+        </div>
+        <p class="goal-estimate">
+            {% if goal.deadline %}Target date: {{ goal.deadline }} · {% endif %}
+            {% if goal.estimated_completion %}
+                Estimated completion: {{ goal.estimated_completion }} (based on recent contributions)
+            {% else %}
+                Add contributions to estimate a completion date.
+            {% endif %}
+        </p>
+        {% if goal.description %}<p class="goal-description">{{ goal.description }}</p>{% endif %}
+
+        {% if goal.status == 'active' %}
+        <div class="goal-entry-forms">
+            {% for entry_type in ['contribution', 'withdrawal'] %}
+            <form method="POST" action="{{ url_for('add_goal_entry', goal_id=goal.id) }}" data-submit-once {{ 'data-confirm="Record this withdrawal from the goal balance?"' if entry_type == 'withdrawal' else '' }}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="entry_type" value="{{ entry_type }}">
+                <label>{{ entry_type|title }} (₹)
+                    <input class="form-input" name="amount" type="number" min="0.01" step="0.01" required>
+                </label>
+                <label>Date
+                    <input class="form-input" name="entry_date" type="date" value="{{ today_date }}">
+                </label>
+                <label>Note
+                    <input class="form-input" name="note" maxlength="255">
+                </label>
+                <button class="btn btn-ghost" type="submit">Record {{ entry_type }}</button>
+            </form>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if goal.entries %}
+        <details class="goal-history">
+            <summary>Contribution and withdrawal history</summary>
+            <ul>
+                {% for entry in goal.entries %}
+                <li>
+                    <span>{{ entry.entry_date }} · {{ entry.entry_type|title }}</span>
+                    <strong>₹{{ "%.2f"|format(entry.amount) }}</strong>
+                    {% if entry.note %}<small>{{ entry.note }}</small>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </details>
+        {% endif %}
+
+        <div class="goal-card-actions">
+            {% if goal.status == 'archived' %}
+            <form method="POST" action="{{ url_for('set_savings_goal_status', goal_id=goal.id, status='active') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Restore</button>
+            </form>
+            {% else %}
+            {% if goal.status == 'active' %}
+            <form method="POST" action="{{ url_for('set_savings_goal_status', goal_id=goal.id, status='paused') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Pause</button>
+            </form>
+            {% elif goal.status == 'paused' %}
+            <form method="POST" action="{{ url_for('set_savings_goal_status', goal_id=goal.id, status='active') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Resume</button>
+            </form>
+            {% endif %}
+            {% if goal.status != 'completed' %}
+            <form method="POST" action="{{ url_for('set_savings_goal_status', goal_id=goal.id, status='completed') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Mark complete</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('set_savings_goal_status', goal_id=goal.id, status='archived') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Archive</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('remove_savings_goal', goal_id=goal.id) }}" data-confirm="Permanently delete this goal and its separate contribution history?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost danger-action" type="submit">Delete</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="emoji">🏆</div>
+    <div class="msg">{{ 'No goals match these filters.' if search or selected_status else 'Create a savings goal to track progress over time.' }}</div>
+</div>
+{% endif %}
+{% endblock %}

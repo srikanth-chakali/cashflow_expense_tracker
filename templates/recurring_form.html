@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | Edit Recurring Schedule{% endblock %}
+{% block content %}
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">EDIT RECURRING SCHEDULE</div>
+        </div>
+    </div>
+    <a href="{{ url_for('recurring_transactions') }}" class="btn btn-ghost">← Back to schedules</a>
+</div>
+<div class="transaction-edit-card">
+    <h1>Edit recurring schedule</h1>
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="schedule-title">Title</label>
+            <input class="form-input" id="schedule-title" name="title" maxlength="255" value="{{ schedule.title }}" required>
+        </div>
+        <div class="form-group">
+            <label for="schedule-type">Transaction type</label>
+            <select class="form-select" id="schedule-type" name="transaction_type">
+                {% for value in ['expense', 'income'] %}
+                <option value="{{ value }}" {{ 'selected' if schedule.transaction_type == value else '' }}>{{ value|title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="schedule-frequency">Frequency</label>
+            <select class="form-select" id="schedule-frequency" name="frequency">
+                {% for value, label in [('daily','Daily'), ('weekly','Weekly'), ('biweekly','Biweekly'), ('monthly','Monthly'), ('quarterly','Quarterly'), ('yearly','Yearly')] %}
+                <option value="{{ value }}" {{ 'selected' if (value == 'biweekly' and schedule.frequency == 'weekly' and schedule.frequency_interval == 2) or (value == 'quarterly' and schedule.frequency == 'monthly' and schedule.frequency_interval == 3) or (value == 'yearly' and schedule.frequency == 'monthly' and schedule.frequency_interval == 12) or (value == schedule.frequency and schedule.frequency_interval == 1) else '' }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="schedule-amount">Amount (₹)</label>
+            <input class="form-input" id="schedule-amount" name="amount" type="number" min="0.01" step="0.01" value="{{ '%.2f'|format(schedule.amount) }}" required>
+        </div>
+        <div class="form-group">
+            <label for="schedule-category">Category (expenses)</label>
+            <input class="form-input" id="schedule-category" name="category" maxlength="255" value="{{ schedule.category or '' }}">
+        </div>
+        <div class="form-group">
+            <label for="schedule-payment">Payment method (expenses)</label>
+            <select class="form-select" id="schedule-payment" name="payment">
+                <option value="">Select payment method</option>
+                {% for method in ['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Net Banking', 'Card'] %}
+                <option value="{{ method }}" {{ 'selected' if schedule.payment == method else '' }}>{{ method }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="schedule-start">Start date</label>
+            <input class="form-input" id="schedule-start" name="start_date" type="date" value="{{ schedule.start_date }}" required>
+        </div>
+        <div class="form-group">
+            <label for="schedule-end">Optional end date</label>
+            <input class="form-input" id="schedule-end" name="end_date" type="date" value="{{ schedule.end_date or '' }}">
+        </div>
+        <div class="form-group">
+            <label for="schedule-description">Description</label>
+            <input class="form-input" id="schedule-description" name="description" maxlength="1000" value="{{ schedule.description or '' }}">
+        </div>
+        <label class="recurring-reminder-toggle">
+            <input type="checkbox" name="reminder_enabled" value="1" {{ 'checked' if schedule.reminder_enabled else '' }}>
+            Remind me in the app during the 7 days before it is due
+        </label>
+        <button class="btn" type="submit">Save schedule</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | Recurring Transactions{% endblock %}
+{% block content %}
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">RECURRING TRANSACTIONS</div>
+        </div>
+    </div>
+    <div class="topnav-right">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Dashboard</a>
+        <a href="{{ url_for('transactions') }}" class="btn btn-ghost">Transactions</a>
+        <a href="{{ url_for('savings_goals') }}" class="btn btn-ghost">Goals</a>
+        <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">⏻&nbsp;&nbsp;LOGOUT</button>
+        </form>
+    </div>
+</div>
+
+<div class="section-header">
+    <span class="icon">🔁</span>
+    <span class="title">Recurring schedules</span>
+    <div class="rule"></div>
+</div>
+<div class="recurring-notice">
+    Schedules never post automatically. Mark a due occurrence as paid or received only after it happens. Skipping records the skipped date without creating a financial transaction.
+</div>
+
+<section class="recurring-summary-grid" aria-label="Recurring schedule summary">
+    <article class="recurring-summary-card"><span>Active schedules</span><strong>{{ summary.active_count }}</strong></article>
+    <article class="recurring-summary-card"><span>Due today</span><strong>{{ summary.due_count }}</strong></article>
+    <article class="recurring-summary-card"><span>Overdue</span><strong>{{ summary.overdue_count }}</strong></article>
+    <article class="recurring-summary-card"><span>Upcoming</span><strong>{{ summary.upcoming_count }}</strong></article>
+    <article class="recurring-summary-card"><span>Expected monthly expenses</span><strong>₹{{ "%.2f"|format(summary.monthly_expenses) }}</strong></article>
+    <article class="recurring-summary-card"><span>Expected monthly income</span><strong>₹{{ "%.2f"|format(summary.monthly_income) }}</strong></article>
+</section>
+{% if summary.reminders %}
+<aside class="recurring-reminders" aria-label="Upcoming recurring reminders">
+    <strong>Coming up within 7 days</strong>
+    <ul>
+        {% for schedule in summary.reminders %}
+        <li>{{ schedule.title }} · {{ schedule.next_date }} · ₹{{ "%.2f"|format(schedule.amount) }}</li>
+        {% endfor %}
+    </ul>
+</aside>
+{% endif %}
+
+<details class="recurring-create" open>
+    <summary>Create a schedule</summary>
+    <form class="recurring-form" method="POST" action="{{ url_for('recurring_transactions') }}" data-submit-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="schedule-title">Title</label>
+            <input class="form-input" id="schedule-title" name="title" maxlength="255" required placeholder="Monthly rent">
+        </div>
+        <div class="form-group">
+            <label for="schedule-type">Transaction type</label>
+            <select class="form-select" id="schedule-type" name="transaction_type">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="schedule-frequency">Frequency</label>
+            <select class="form-select" id="schedule-frequency" name="frequency">
+                {% for value, label in [('daily','Daily'), ('weekly','Weekly'), ('biweekly','Biweekly'), ('monthly','Monthly'), ('quarterly','Quarterly'), ('yearly','Yearly')] %}
+                <option value="{{ value }}" {{ 'selected' if value == 'monthly' else '' }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="schedule-amount">Amount (₹)</label>
+            <input class="form-input" id="schedule-amount" name="amount" type="number" min="0.01" step="0.01" required>
+        </div>
+        <div class="form-group">
+            <label for="schedule-category">Category</label>
+            <input class="form-input" id="schedule-category" name="category" maxlength="255">
+        </div>
+        <div class="form-group">
+            <label for="schedule-payment">Payment method</label>
+            <select class="form-select" id="schedule-payment" name="payment">
+                <option value="">Select payment method</option>
+                {% for method in ['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Net Banking', 'Card'] %}
+                <option value="{{ method }}">{{ method }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="schedule-start">Start date</label>
+            <input class="form-input" id="schedule-start" name="start_date" type="date" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+            <label for="schedule-end">Optional end date</label>
+            <input class="form-input" id="schedule-end" name="end_date" type="date">
+        </div>
+        <div class="form-group recurring-description">
+            <label for="schedule-description">Description</label>
+            <input class="form-input" id="schedule-description" name="description" maxlength="1000">
+        </div>
+        <label class="recurring-reminder-toggle">
+            <input type="checkbox" name="reminder_enabled" value="1">
+            Remind me in the app during the 7 days before it is due
+        </label>
+        <button class="btn" type="submit">Create schedule</button>
+    </form>
+</details>
+
+<form class="recurring-filters recurring-filter-form" method="GET" action="{{ url_for('recurring_transactions') }}">
+    <div class="form-group">
+        <label for="recurring-status">Status</label>
+        <select class="form-select" id="recurring-status" name="status">
+            {% for value, label in [('all','All'), ('active','Active'), ('paused','Paused'), ('completed','Completed'), ('cancelled','Cancelled')] %}
+            <option value="{{ value if value != 'all' else '' }}" {{ 'selected' if status == value else '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="recurring-type-filter">Type</label>
+        <select class="form-select" id="recurring-type-filter" name="type">
+            {% for value, label in [('all','All types'), ('expense','Expenses'), ('income','Income')] %}
+            <option value="{{ value if value != 'all' else '' }}" {{ 'selected' if transaction_type == value else '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="recurring-category-filter">Category</label>
+        <select class="form-select" id="recurring-category-filter" name="category">
+            <option value="">All categories</option>
+            {% for item in categories %}
+            <option value="{{ item }}" {{ 'selected' if category == item else '' }}>{{ item }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-ghost" type="submit">Apply filters</button>
+</form>
+
+{% if schedules %}
+<div class="recurring-list">
+    {% for schedule in schedules %}
+    <article class="recurring-card due-{{ schedule.due_state }}">
+        <div class="recurring-card-title">
+            <div>
+                <span class="recurring-status status-{{ schedule.status }}">{{ schedule.due_state|title }} · {{ schedule.status|title }}</span>
+                <h2>{{ schedule.title }}</h2>
+                <p>{{ schedule.transaction_type|title }} · {{ schedule.frequency_label }} · ₹{{ "%.2f"|format(schedule.amount) }}</p>
+            </div>
+            <div class="recurring-due">
+                <span>Next due</span>
+                <strong>{{ schedule.next_date }}</strong>
+            </div>
+        </div>
+        <div class="recurring-meta">
+            {% if schedule.category %}<span>{{ schedule.category }}</span>{% endif %}
+            {% if schedule.payment %}<span>{{ schedule.payment }}</span>{% endif %}
+            <span>Starts {{ schedule.start_date }}</span>
+            {% if schedule.end_date %}<span>Ends {{ schedule.end_date }}</span>{% endif %}
+            {% if schedule.reminder_enabled %}<span>In-app reminder on</span>{% endif %}
+        </div>
+        {% if schedule.description %}<p class="goal-description">{{ schedule.description }}</p>{% endif %}
+        <div class="recurring-actions">
+            {% if schedule.is_due %}
+            <form method="POST" action="{{ url_for('record_recurring_transaction', schedule_id=schedule.id) }}" data-submit-once data-confirm="Record this occurrence as paid or received? This adds one transaction to your financial history.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn" type="submit">{{ 'Mark received' if schedule.transaction_type == 'income' else 'Mark paid' }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('skip_recurring_transaction', schedule_id=schedule.id) }}" data-submit-once data-confirm="Skip this due occurrence? No expense or income transaction will be created.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Skip occurrence</button>
+            </form>
+            {% endif %}
+            {% if schedule.status in ['active', 'paused'] %}
+            <a class="btn btn-ghost" href="{{ url_for('edit_recurring_transaction', schedule_id=schedule.id) }}">Edit</a>
+            <form method="POST" action="{{ url_for('set_recurring_status', schedule_id=schedule.id, status='active' if schedule.status == 'paused' else 'paused') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">{{ 'Resume' if schedule.status == 'paused' else 'Pause' }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('set_recurring_status', schedule_id=schedule.id, status='completed') }}" data-confirm="Mark this recurring schedule complete?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost" type="submit">Complete schedule</button>
+            </form>
+            <form method="POST" action="{{ url_for('set_recurring_status', schedule_id=schedule.id, status='cancelled') }}" data-confirm="Cancel future occurrences? Recorded transactions and occurrence history will be kept.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost danger-action" type="submit">Cancel</button>
+            </form>
+            {% endif %}
+        </div>
+        {% if schedule.history %}
+        <details class="goal-history">
+            <summary>Occurrence history</summary>
+            <ul>
+                {% for occurrence in schedule.history %}
+                <li>
+                    <span>{{ occurrence.due_date }} · {{ occurrence.status|title }}</span>
+                    <strong>₹{{ "%.2f"|format(occurrence.amount) }}</strong>
+                </li>
+                {% endfor %}
+            </ul>
+        </details>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="emoji">🔁</div>
+    <div class="msg">No schedules match these filters. Create one to track upcoming bills or income.</div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | Transactions{% endblock %}
+{% block content %}
+
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">TRANSACTION HISTORY</div>
+        </div>
+    </div>
+    <div class="topnav-right">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Dashboard</a>
+        <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">⏻&nbsp;&nbsp;LOGOUT</button>
+        </form>
+    </div>
+</div>
+
+<div class="section-header">
+    <span class="icon">🧾</span>
+    <span class="title">Transactions</span>
+    <div class="rule"></div>
+</div>
+
+<form class="transaction-filters" method="GET" action="{{ url_for('transactions') }}">
+    <label>
+        Search description
+        <input class="form-input" type="search" name="search" value="{{ filters.search }}" maxlength="200">
+    </label>
+    <label>
+        Type
+        <select class="form-select" name="type">
+            <option value="all" {{ 'selected' if filters.type == 'all' else '' }}>All</option>
+            <option value="expense" {{ 'selected' if filters.type == 'expense' else '' }}>Expenses</option>
+            <option value="income" {{ 'selected' if filters.type == 'income' else '' }}>Income</option>
+        </select>
+    </label>
+    <label>
+        From
+        <input class="form-input" type="date" name="start_date" value="{{ filters.start_date or '' }}">
+    </label>
+    <label>
+        To
+        <input class="form-input" type="date" name="end_date" value="{{ filters.end_date or '' }}">
+    </label>
+    <label>
+        Category
+        <select class="form-select" name="category">
+            <option value="">All categories</option>
+            {% for category in ['Food', 'Transport', 'Shopping', 'Bills', 'Utilities', 'Entertainment', 'Healthcare', 'Education', 'Investment', 'Other'] %}
+            <option value="{{ category }}" {{ 'selected' if filters.category == category else '' }}>{{ category }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Payment
+        <select class="form-select" name="payment">
+            <option value="">All methods</option>
+            {% for method in ['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Net Banking', 'Card'] %}
+            <option value="{{ method }}" {{ 'selected' if filters.payment == method else '' }}>{{ method }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Min amount
+        <input class="form-input" type="number" name="min_amount" min="0" step="0.01" value="{{ filters.min_amount or '' }}">
+    </label>
+    <label>
+        Max amount
+        <input class="form-input" type="number" name="max_amount" min="0" step="0.01" value="{{ filters.max_amount or '' }}">
+    </label>
+    <label>
+        Sort
+        <select class="form-select" name="sort">
+            <option value="date" {{ 'selected' if filters.sort == 'date' else '' }}>Date</option>
+            <option value="amount" {{ 'selected' if filters.sort == 'amount' else '' }}>Amount</option>
+            <option value="category" {{ 'selected' if filters.sort == 'category' else '' }}>Category</option>
+            <option value="type" {{ 'selected' if filters.sort == 'type' else '' }}>Type</option>
+        </select>
+    </label>
+    <label>
+        Direction
+        <select class="form-select" name="direction">
+            <option value="desc" {{ 'selected' if filters.direction == 'desc' else '' }}>Descending</option>
+            <option value="asc" {{ 'selected' if filters.direction == 'asc' else '' }}>Ascending</option>
+        </select>
+    </label>
+    <div class="filter-actions">
+        <button class="btn" type="submit">Apply filters</button>
+        <a class="btn btn-ghost" href="{{ url_for('transactions') }}">Clear</a>
+        <a class="btn btn-download" href="{{ url_for('download_transactions_csv', **filters) }}">Export CSV</a>
+        <a class="btn btn-download" href="{{ url_for('download_transactions_excel', **filters) }}">Export Excel</a>
+        <a class="btn btn-download" href="{{ url_for('download_transactions_pdf', **filters) }}">Export PDF</a>
+    </div>
+</form>
+
+<div class="transaction-count">{{ total }} record{{ '' if total == 1 else 's' }}</div>
+{% if transactions %}
+<div class="table-wrapper">
+    <table class="transactions-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Payment</th>
+                <th>Amount</th>
+                <th>Description</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in transactions %}
+            <tr>
+                <td>{{ item.transaction_date }}</td>
+                <td>{{ item.transaction_type|title }}</td>
+                <td>{{ item.category or "—" }}</td>
+                <td>{{ item.payment or "—" }}</td>
+                <td class="{{ 'amount-cell' if item.transaction_type == 'expense' else 'income-cell' }}">
+                    ₹{{ "%.2f"|format(item.amount) }}
+                </td>
+                <td>{{ item.description or "—" }}</td>
+                <td>
+                    <div class="row-actions">
+                        <a class="btn btn-ghost" href="{{ url_for('edit_transaction', transaction_type=item.transaction_type, transaction_id=item.id) }}">Edit</a>
+                        <form method="POST" action="{{ url_for('remove_transaction', transaction_type=item.transaction_type, transaction_id=item.id) }}" onsubmit="return confirm('Delete this transaction permanently?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-ghost danger-action" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Transaction pages">
+    {% if page > 1 %}
+    <form method="GET" action="{{ url_for('transactions') }}">
+        {% for key, value in filters.items() %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+        <input type="hidden" name="page" value="{{ page - 1 }}">
+        <button class="btn btn-ghost" type="submit">← Previous</button>
+    </form>
+    {% endif %}
+    <span>Page {{ page }} of {{ total_pages }}</span>
+    {% if page < total_pages %}
+    <form method="GET" action="{{ url_for('transactions') }}">
+        {% for key, value in filters.items() %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+        <input type="hidden" name="page" value="{{ page + 1 }}">
+        <button class="btn btn-ghost" type="submit">Next →</button>
+    </form>
+    {% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty-state">
+    <div class="emoji">🧾</div>
+    <div class="msg">No transactions match these filters. Try widening your date range or clearing a filter.</div>
+</div>
+{% endif %}
+
+{% endblock %}

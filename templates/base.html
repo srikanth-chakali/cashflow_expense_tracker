@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" class="document-loading">
+<head>
+<meta charset="UTF-8">
+<meta property="og:site_name" content="CashFlow">
+<meta name="application-name" content="CashFlow">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "CashFlow",
+  "url": "https://cashflow-expense-tracker.vercel.app/"
+}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#030712">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="google-site-verification" content="x-DERmOhAINNOU5nUkZNMsU2gHlmK01dMN5pGHF2gKA" />
+<title>{% block title %}CashFlow | Personal Expense Tracker{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="site-atmosphere" aria-hidden="true">
+    <div class="atmosphere-wave atmosphere-wave-emerald"></div>
+    <div class="atmosphere-wave atmosphere-wave-violet"></div>
+    <div class="atmosphere-wave atmosphere-wave-cyan"></div>
+    <div class="atmosphere-rays"></div>
+    <svg class="atmosphere-growth" viewBox="0 0 1440 420" preserveAspectRatio="none">
+        <path d="M-20 350 C140 320 190 280 300 305 S470 330 560 260 S720 225 820 250 S990 145 1080 180 S1260 115 1460 30"></path>
+        <path d="M-20 385 C160 350 240 365 340 330 S520 350 650 300 S850 315 960 260 S1160 230 1460 180"></path>
+    </svg>
+    <div class="atmosphere-particles" id="atmosphere-particles"></div>
+</div>
+<div class="cashflow-loader" id="cashflow-loader" role="status" aria-live="polite" aria-label="Loading CASHFLOW">
+    <div class="loader-content">
+        <div class="loader-mark" aria-hidden="true">
+            <span class="loader-rupee">₹</span>
+            <span class="loader-coin loader-coin-one">₹</span>
+            <span class="loader-coin loader-coin-two">₹</span>
+            <span class="loader-coin loader-coin-three">₹</span>
+            <svg class="loader-growth" viewBox="0 0 180 64" aria-hidden="true">
+                <path d="M5 54 C30 52 34 40 54 44 S82 35 99 37 S129 17 145 23 S162 9 175 6"></path>
+            </svg>
+        </div>
+        <div class="loader-wordmark">CASHFLOW</div>
+        <div class="loader-tagline">Your money, in motion.</div>
+        <div class="loader-progress" aria-hidden="true"><span></span></div>
+        <span class="loader-sr-only">Loading page content</span>
+    </div>
+</div>
+<main class="container" id="page-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+{% block floating_widgets %}{% endblock %}
+{% block extra_scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='loading.js') }}" defer></script>
+</body>
+</html>

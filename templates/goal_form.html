@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | {{ 'Edit' if goal else 'Create' }} Savings Goal{% endblock %}
+{% block content %}
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">SAVINGS GOAL</div>
+        </div>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('savings_goals') }}">← Back to goals</a>
+</div>
+<div class="transaction-edit-card">
+    <h1>{{ 'Edit' if goal else 'Create' }} savings goal</h1>
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="goal-name">Goal name</label>
+            <input class="form-input" id="goal-name" name="name" maxlength="120" value="{{ goal.name if goal else '' }}" required>
+        </div>
+        <div class="form-group">
+            <label for="goal-target">Target amount (₹)</label>
+            <input class="form-input" id="goal-target" name="target_amount" type="number" min="0.01" step="0.01" value="{{ '%.2f'|format(goal.target_amount) if goal else '' }}" required>
+        </div>
+        <div class="form-group">
+            <label for="goal-category">Category</label>
+            <input class="form-input" id="goal-category" name="category" maxlength="120" value="{{ goal.category if goal else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="goal-description">Description</label>
+            <textarea class="form-input" id="goal-description" name="description" maxlength="1000" rows="3">{{ goal.description if goal else '' }}</textarea>
+        </div>
+        <div class="form-group">
+            <label for="goal-deadline">Optional deadline</label>
+            <input class="form-input" id="goal-deadline" name="deadline" type="date" value="{{ goal.deadline if goal and goal.deadline else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="goal-color">Progress color</label>
+            <select class="form-select" id="goal-color" name="color">
+                {% for color in ['#00ffa3', '#7c3aff', '#ff2d78', '#38bdf8', '#fbbf24'] %}
+                <option value="{{ color }}" {{ 'selected' if goal and goal.color == color else '' }}>{{ color }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn" type="submit">Save goal</button>
+    </form>
+</div>
+{% endblock %}

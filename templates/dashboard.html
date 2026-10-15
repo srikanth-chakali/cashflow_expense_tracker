@@ -1,0 +1,729 @@
+{% extends "base.html" %}
+{% block title %}CashFlow | Dashboard{% endblock %}
+{% block content %}
+
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">FINANCIAL DASHBOARD</div>
+        </div>
+    </div>
+    <div class="topnav-right">
+        <span class="user-greeting">Welcome, <strong>{{ username or 'Friend' }}</strong></span>
+        <a href="{{ url_for('transactions') }}" class="btn btn-ghost">Transactions</a>
+        <a href="{{ url_for('budgets') }}" class="btn btn-ghost">Budgets</a>
+        <a href="{{ url_for('savings_goals') }}" class="btn btn-ghost">Goals</a>
+        <a href="{{ url_for('recurring_transactions') }}" class="btn btn-ghost">Recurring</a>
+        <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">⏻&nbsp;&nbsp;LOGOUT</button>
+        </form>
+    </div>
+</div>
+
+<div class="monthly-summary">
+    <div class="monthly-summary-heading">
+        <h2>This month <span>{{ monthly_summary.month }}</span></h2>
+        <a href="{{ url_for('transactions', start_date=monthly_summary.month ~ '-01') }}">View transactions →</a>
+    </div>
+    <div class="monthly-summary-grid">
+        <div>
+            <span>Income</span>
+            <strong class="financial-value" data-count-up>₹{{ "%.2f"|format(monthly_summary.income) }}</strong>
+            {% if monthly_summary.income_change is not none %}
+            <small>{{ "%+.1f"|format(monthly_summary.income_change) }}% vs previous month</small>
+            {% else %}
+            <small>No previous-month income to compare</small>
+            {% endif %}
+        </div>
+        <div>
+            <span>Expenses</span>
+            <strong class="financial-value" data-count-up>₹{{ "%.2f"|format(monthly_summary.expenses) }}</strong>
+            {% if monthly_summary.expense_change is not none %}
+            <small>{{ "%+.1f"|format(monthly_summary.expense_change) }}% vs previous month</small>
+            {% else %}
+            <small>No previous-month expenses to compare</small>
+            {% endif %}
+        </div>
+        <div>
+            <span>Net savings</span>
+            <strong class="financial-value {{ 'positive' if monthly_summary.savings >= 0 else 'negative' }}" data-count-up>
+                ₹{{ "%.2f"|format(monthly_summary.savings) }}
+            </strong>
+            <small>
+                {% if monthly_summary.savings_rate is not none %}
+                    Savings rate {{ "%.1f"|format(monthly_summary.savings_rate) }}%
+                {% else %}
+                    Add income to calculate savings rate
+                {% endif %}
+            </small>
+        </div>
+    </div>
+</div>
+
+{% if budgets %}
+<div class="section-header">
+    <span class="icon">🎯</span>
+    <span class="title">Current-month budgets</span>
+    <div class="rule"></div>
+</div>
+<div class="budget-summary-grid">
+    {% for budget in budgets %}
+    <div class="budget-summary-card {{ 'budget-warning' if budget.warning else '' }}">
+        <div class="budget-summary-top">
+            <strong>{{ budget.category }}</strong>
+            <span>{{ "%.0f"|format(budget.utilization) }}%</span>
+        </div>
+        <div class="budget-summary-values">
+            <span>₹{{ "%.2f"|format(budget.spent) }} spent</span>
+            <span>of ₹{{ "%.2f"|format(budget.monthly_limit) }}</span>
+        </div>
+        <div class="budget-track">
+            <div style="width: {{ [budget.utilization, 100]|min }}%;"></div>
+        </div>
+        {% if budget.over_budget %}
+        <small>Over budget by ₹{{ "%.2f"|format(-budget.remaining) }}</small>
+        {% elif budget.warning %}
+        <small>You've reached at least 80% of this month's limit.</small>
+        {% else %}
+        <small>₹{{ "%.2f"|format(budget.remaining) }} remaining</small>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ✨ AI SMART LOG BAR -->
+<div class="ai-smart-card">
+    <div class="ai-smart-header">
+        <div class="ai-smart-badge">
+            <span class="ai-sparkle">✨</span>
+            <span>AI NATURAL LANGUAGE LOG</span>
+            <span class="ai-badge-sub">Auto-Detect</span>
+        </div>
+        <div class="ai-status-hint" id="ai-parse-status">Instant extraction with smart categorization</div>
+    </div>
+    <div class="ai-smart-input-box">
+        <input 
+            type="text" 
+            id="ai-expense-text" 
+            class="ai-smart-input" 
+            placeholder="Type naturally: 'Dinner 850 upi yesterday', 'Uber ride 240 cash', 'Electricity bill 1200'..."
+            autocomplete="off"
+        >
+        <button type="button" id="ai-parse-btn" class="btn btn-ai-parse">
+            <span class="btn-text">✨ Parse with AI</span>
+            <span class="btn-spinner" style="display:none;">⏳ Analyzing...</span>
+        </button>
+    </div>
+    <div class="ai-chip-row">
+        <span class="ai-chip-label">Try asking:</span>
+        <button type="button" class="ai-chip" data-text="Dinner 850 upi">🍕 Dinner 850 upi</button>
+        <button type="button" class="ai-chip" data-text="Uber ride 240 cash yesterday">🚕 Uber 240 cash</button>
+        <button type="button" class="ai-chip" data-text="Electricity bill 1200 net banking">⚡ Electricity 1200</button>
+        <button type="button" class="ai-chip" data-text="Starbucks coffee 350 credit card">☕ Starbucks 350 card</button>
+    </div>
+</div>
+
+<!-- ADD EXPENSE -->
+<div class="section-header">
+    <span class="icon">➕</span>
+    <span class="title">New Expense</span>
+    <div class="rule"></div>
+</div>
+<form id="expense-form" method="POST" action="{{ url_for('add_expense_route') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-row expense-form-row">
+        <div class="form-group">
+            <label>Date</label>
+            <input class="form-input" type="date" id="expense-date" name="expense_date" required>
+        </div>
+        <div class="form-group">
+            <label>Category</label>
+            <select class="form-select" id="expense-category" name="category">
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills">Bills</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Education">Education</option>
+                <option value="Investment">Investment</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Payment Mode</label>
+            <select class="form-select" id="expense-payment" name="payment">
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Credit Card">Credit Card</option>
+                <option value="Debit Card">Debit Card</option>
+                <option value="Net Banking">Net Banking</option>
+                <option value="Card">Card</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Amount (₹)</label>
+            <input class="form-input" type="number" min="0" step="0.01" id="expense-amount" name="amount" required placeholder="0.00">
+        </div>
+        <div class="form-group form-group-desc">
+            <label>Description</label>
+            <input class="form-input" type="text" id="expense-desc" name="description" placeholder="Optional note">
+        </div>
+        <div class="form-group form-group-btn">
+            <button type="submit" class="btn btn-block">⚡ Add Expense</button>
+        </div>
+    </div>
+</form>
+
+<!-- ADD INCOME -->
+<div class="section-header">
+    <span class="icon">💵</span>
+    <span class="title">Log Income</span>
+    <div class="rule"></div>
+</div>
+<form method="POST" action="{{ url_for('add_income_route') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-row income-form-row">
+        <div class="form-group">
+            <label>Income Date</label>
+            <input class="form-input" type="date" name="date" value="{{ today_date }}" required>
+        </div>
+        <div class="form-group">
+            <label>Income Amount (₹)</label>
+            <input class="form-input" type="number" min="0" step="0.01" name="amount" required placeholder="0.00">
+        </div>
+        <div class="form-group form-group-btn">
+            <button type="submit" class="btn btn-block">💰 Add Income</button>
+        </div>
+    </div>
+</form>
+
+<!-- 🧠 AI FINANCIAL HEALTH & SPENDING INSIGHTS -->
+{% if ai_insights %}
+<div class="section-header">
+    <span class="icon">🧠</span>
+    <span class="title">AI Financial Intelligence</span>
+    <div class="rule"></div>
+</div>
+<div class="ai-insights-card">
+    <div class="ai-insights-top">
+        <div class="ai-insights-title-box">
+            <div class="ai-mini-tag">REAL-TIME TELEMETRY</div>
+            <div class="ai-insights-headline">Financial Health & Velocity Engine</div>
+        </div>
+        <div class="ai-score-pill" style="border-color: {{ ai_insights.status_color }}; color: {{ ai_insights.status_color }};">
+            {{ ai_insights.status_label }}
+        </div>
+    </div>
+
+    <div class="ai-insights-grid">
+        <!-- Circular Score Gauge -->
+        <div class="ai-gauge-container">
+            <div class="ai-gauge-wrap">
+                <svg class="ai-gauge-svg" viewBox="0 0 100 100">
+                    <circle class="ai-gauge-bg" cx="50" cy="50" r="42"></circle>
+                    <circle 
+                        class="ai-gauge-bar" 
+                        cx="50" cy="50" r="42"
+                        style="stroke: {{ ai_insights.status_color }}; stroke-dasharray: 264; stroke-dashoffset: calc(264 - (264 * {{ ai_insights.score }}) / 100);"
+                    ></circle>
+                </svg>
+                <div class="ai-gauge-text">
+                    <span class="ai-gauge-num" style="color: {{ ai_insights.status_color }};">{{ ai_insights.score }}</span>
+                    <span class="ai-gauge-denom">/100</span>
+                </div>
+            </div>
+            <div class="ai-gauge-caption">Financial Vitality</div>
+        </div>
+
+        <!-- Metrics & Tips -->
+        <div class="ai-insights-details">
+            <div class="ai-vitals-row">
+                <div class="ai-vital-cell">
+                    <div class="ai-vital-name">Savings Velocity</div>
+                    <div class="ai-vital-stat" style="color: {{ '#00ff9d' if ai_insights.savings >= 0 else '#ff2d78' }};">
+                        {% if ai_insights.total_income > 0 %}
+                            {{ "%.0f"|format((ai_insights.savings / ai_insights.total_income) * 100) }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="ai-vital-cell">
+                    <div class="ai-vital-name">Dominant Spend</div>
+                    <div class="ai-vital-stat">
+                        {{ ai_insights.top_category or 'None' }}
+                        {% if ai_insights.top_cat_pct > 0 %}
+                        <span class="ai-vital-badge">{{ ai_insights.top_cat_pct }}%</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="ai-vital-cell">
+                    <div class="ai-vital-name">Tracking Streak</div>
+                    <div class="ai-vital-stat">{{ ai_insights.expense_count }} Logged</div>
+                </div>
+            </div>
+
+            <div class="ai-tips-container">
+                <div class="ai-tips-heading">Smart Recommendations</div>
+                <div class="ai-tips-list">
+                    {% for tip in ai_insights.tips %}
+                    <div class="ai-tip-row">
+                        <span class="ai-tip-bullet">✦</span>
+                        <div class="ai-tip-content">{{ tip|safe }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if not has_expenses %}
+    <div class="empty-state">
+        <div class="emoji">📊</div>
+        <div class="msg">No expenses logged yet — use the AI Smart Log above or the form to log your first transaction!</div>
+    </div>
+{% else %}
+
+    <div class="section-header">
+        <span class="icon">📈</span>
+        <span class="title">Financial Overview</span>
+        <div class="rule"></div>
+    </div>
+    <div class="metric-grid">
+        <div class="stat-card">
+            <div class="glow" style="background: radial-gradient(circle, #ff2d7822, transparent 70%);"></div>
+            <div class="stat-icon">🔴</div>
+            <div class="stat-value financial-value" data-count-up style="color:#ff2d78;">₹{{ "%.2f"|format(total_expense) }}</div>
+            <div class="stat-label">Total Expenses</div>
+        </div>
+        <div class="stat-card">
+            <div class="glow" style="background: radial-gradient(circle, #00ff9d22, transparent 70%);"></div>
+            <div class="stat-icon">🟢</div>
+            <div class="stat-value financial-value" data-count-up style="color:#00ff9d;">₹{{ "%.2f"|format(total_income) }}</div>
+            <div class="stat-label">Total Income</div>
+        </div>
+        <div class="stat-card">
+            <div class="glow" style="background: radial-gradient(circle, {{ '#00ff9d22' if savings >= 0 else '#ff2d7822' }}, transparent 70%);"></div>
+            <div class="stat-icon">{{ '✨' if savings >= 0 else '⚠️' }}</div>
+            <div class="stat-value financial-value" data-count-up style="color:{{ '#00ff9d' if savings >= 0 else '#ff2d78' }};">₹{{ "%.2f"|format(savings) }}</div>
+            <div class="stat-label">Net Savings</div>
+        </div>
+    </div>
+
+    <div style="height:1.5rem"></div>
+
+    <div class="section-header">
+        <span class="icon">🍩</span>
+        <span class="title">Spending by Category</span>
+        <div class="rule"></div>
+    </div>
+    <div class="chart-container">
+        <div id="category-chart"></div>
+    </div>
+
+    <div class="section-header">
+        <span class="icon">🧾</span>
+        <span class="title">Transaction History</span>
+        <div class="rule"></div>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Payment</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in expenses %}
+                <tr>
+                    <td>{{ e.expense_date }}</td>
+                    <td><span class="badge badge-cat">{{ e.category }}</span></td>
+                    <td><span class="badge badge-pay">{{ e.payment }}</span></td>
+                    <td class="amount-cell">₹{{ "%.2f"|format(e.amount) }}</td>
+                    <td>{{ e.description or "—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="height:1.25rem"></div>
+    <div class="table-actions">
+        <a href="{{ url_for('download_csv') }}" class="btn btn-download">⬇ Download CSV</a>
+    </div>
+
+{% endif %}
+
+<div class="land-footer">CASHFLOW — Your AI-powered personal financial clarity engine</div>
+
+{% endblock %}
+
+{% block floating_widgets %}
+<!-- 💬 FLOATING CASHFLOW AI ASSISTANT BUTTON -->
+<button type="button" id="ai-chat-toggle" class="ai-floating-trigger" aria-label="Open CashFlow AI Advisor">
+    <div class="ai-floating-pulse"></div>
+    <div class="ai-floating-content">
+        <span class="ai-floating-icon">💬</span>
+        <span class="ai-floating-text">Ask AI</span>
+    </div>
+</button>
+
+<!-- 💬 CASHFLOW AI ADVISOR DRAWER / MODAL -->
+<div id="ai-chat-modal" class="ai-drawer-overlay" style="display:none;">
+    <div class="ai-drawer-card">
+        <div class="ai-drawer-header">
+            <div class="ai-drawer-identity">
+                <div class="ai-drawer-avatar">✨</div>
+                <div>
+                    <div class="ai-drawer-title">CashFlow AI Advisor</div>
+                    <div class="ai-drawer-sub">
+                        <span class="ai-online-dot"></span>
+                        <span>Smart Personal Finance Coach</span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" id="ai-chat-close" class="ai-drawer-close" aria-label="Close AI Chat">&times;</button>
+        </div>
+
+        <div id="ai-chat-messages" class="ai-chat-history">
+            <div class="ai-chat-bubble ai-bubble-assistant">
+                <div class="ai-bubble-sender">CashFlow AI</div>
+                <div class="ai-bubble-text">
+                    👋 Hi <strong>{{ username or 'there' }}</strong>! I'm your dedicated <strong>CashFlow AI Advisor</strong>. I analyze your spending velocity, budget ratios, and savings opportunities.<br><br>
+                    What would you like clarity on today?
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick prompt pills -->
+        <div class="ai-drawer-pills">
+            <button type="button" class="ai-pill-btn" data-query="Summarize my financial health and overview">📊 Overview</button>
+            <button type="button" class="ai-pill-btn" data-query="Give me a 50/30/20 monthly budget breakdown">🎯 50/30/20 Budget</button>
+            <button type="button" class="ai-pill-btn" data-query="Where can I cut expenses to save more?">💡 Cut Expenses</button>
+            <button type="button" class="ai-pill-btn" data-query="What is my daily burn rate and forecast?">📈 Burn Rate</button>
+        </div>
+
+        <!-- Chat input form -->
+        <form id="ai-chat-form" class="ai-drawer-input-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input
+                type="text"
+                id="ai-chat-input"
+                class="ai-drawer-input"
+                placeholder="Ask about your budget, savings tips, or burn rate..."
+                autocomplete="off"
+            >
+            <button type="submit" id="ai-chat-send" class="btn btn-ai-send" aria-label="Send Message">
+                <span>➤</span>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if has_expenses %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+const categoryLabels = {{ category_labels|tojson }};
+const categoryValues = {{ category_values|tojson }};
+const totalExpense = {{ total_expense }};
+
+const data = [{
+    labels: categoryLabels,
+    values: categoryValues,
+    type: 'pie',
+    hole: 0.55,
+    marker: {
+        colors: ["#00ff9d", "#7c3aff", "#ff2d78", "#fbbf24", "#38bdf8", "#ec4899", "#10b981", "#8b5cf6"],
+        line: { color: "#030712", width: 2 }
+    },
+    textfont: { family: "DM Mono", size: 12, color: "#e2e8f0" },
+    hovertemplate: "<b>%{label}</b><br>₹%{value:,.2f}<br>%{percent}<extra></extra>"
+}];
+
+const layout = {
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)",
+    autosize: true,
+    font: { family: "Outfit", color: "#e2e8f0" },
+    margin: { t: 20, b: 40, l: 20, r: 20 },
+    showlegend: true,
+    legend: {
+        bgcolor: "rgba(0,0,0,0)",
+        font: { family: "Outfit", size: 12, color: "#94a3b8" },
+        orientation: "h",
+        y: -0.12,
+        x: 0.5,
+        xanchor: "center"
+    },
+    annotations: [{
+        text: "₹" + totalExpense.toLocaleString(undefined, {maximumFractionDigits: 0}),
+        x: 0.5, y: 0.5,
+        font: { family: "DM Mono", size: 20, color: "#e2e8f0" },
+        showarrow: false
+    }]
+};
+
+Plotly.newPlot('category-chart', data, layout, {displayModeBar: false, responsive: true});
+
+window.addEventListener('resize', function() {
+    Plotly.Plots.resize('category-chart');
+});
+</script>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+    // Set default date to today if empty
+    const dateInput = document.getElementById('expense-date');
+    if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    }
+
+    // ---------------- AI SMART LOG BAR ---------------- //
+    const aiInput = document.getElementById('ai-expense-text');
+    const aiParseBtn = document.getElementById('ai-parse-btn');
+    const aiStatus = document.getElementById('ai-parse-status');
+    const chipBtns = document.querySelectorAll('.ai-chip');
+
+    chipBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (aiInput) {
+                aiInput.value = btn.getAttribute('data-text');
+                triggerAiParse();
+            }
+        });
+    });
+
+    if (aiParseBtn && aiInput) {
+        aiParseBtn.addEventListener('click', triggerAiParse);
+        aiInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerAiParse();
+            }
+        });
+    }
+
+    async function triggerAiParse() {
+        const text = aiInput.value.trim();
+        if (!text) {
+            aiInput.focus();
+            return;
+        }
+
+        const btnText = aiParseBtn.querySelector('.btn-text');
+        const btnSpinner = aiParseBtn.querySelector('.btn-spinner');
+        if (btnText && btnSpinner) {
+            btnText.style.display = 'none';
+            btnSpinner.style.display = 'inline';
+        }
+        aiParseBtn.disabled = true;
+        if (aiStatus) aiStatus.textContent = "AI is parsing expense attributes...";
+
+        try {
+            const resp = await fetch('/api/ai-parse-expense', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ text: text })
+            });
+            const data = await resp.json();
+
+            if (data.success && data.data) {
+                const item = data.data;
+                const dInput = document.getElementById('expense-date');
+                const cInput = document.getElementById('expense-category');
+                const pInput = document.getElementById('expense-payment');
+                const aInput = document.getElementById('expense-amount');
+                const descInput = document.getElementById('expense-desc');
+
+                if (dInput && item.expense_date) dInput.value = item.expense_date;
+                if (cInput && item.category) {
+                    for (let opt of cInput.options) {
+                        if (opt.value.toLowerCase() === item.category.toLowerCase()) {
+                            cInput.value = opt.value;
+                            break;
+                        }
+                    }
+                }
+                if (pInput && item.payment) {
+                    for (let opt of pInput.options) {
+                        if (opt.value.toLowerCase() === item.payment.toLowerCase()) {
+                            pInput.value = opt.value;
+                            break;
+                        }
+                    }
+                }
+                if (aInput && item.amount) aInput.value = item.amount;
+                if (descInput && item.description) descInput.value = item.description;
+
+                // Flash highlight effect on fields
+                [dInput, cInput, pInput, aInput, descInput].forEach(elem => {
+                    if (elem) {
+                        elem.classList.add('ai-field-highlight');
+                        setTimeout(() => elem.classList.remove('ai-field-highlight'), 1800);
+                    }
+                });
+
+                if (aiStatus) {
+                    aiStatus.innerHTML = `<span style="color:#00ff9d;">✓ Auto-filled: <strong>${item.description} (₹${item.amount})</strong>! Click 'Add Expense' to save.</span>`;
+                }
+                aiInput.value = '';
+            } else {
+                if (aiStatus) aiStatus.textContent = "Could not parse clearly, please check details manually.";
+            }
+        } catch (err) {
+            console.error(err);
+            if (aiStatus) aiStatus.textContent = "Error parsing text. Please try again.";
+        } finally {
+            if (btnText && btnSpinner) {
+                btnText.style.display = 'inline';
+                btnSpinner.style.display = 'none';
+            }
+            aiParseBtn.disabled = false;
+        }
+    }
+
+    // ---------------- CASHFLOW AI CHAT ASSISTANT DRAWER ---------------- //
+    const chatToggle = document.getElementById('ai-chat-toggle');
+    const chatModal = document.getElementById('ai-chat-modal');
+    const chatClose = document.getElementById('ai-chat-close');
+    const chatForm = document.getElementById('ai-chat-form');
+    const chatInput = document.getElementById('ai-chat-input');
+    const chatMessages = document.getElementById('ai-chat-messages');
+    const pillBtns = document.querySelectorAll('.ai-pill-btn');
+
+    function openChat() {
+        if (!chatModal) return;
+        chatModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => {
+            chatModal.classList.add('ai-drawer-open');
+            if (chatInput) chatInput.focus();
+        }, 10);
+    }
+
+    function closeChat() {
+        if (!chatModal) return;
+        chatModal.classList.remove('ai-drawer-open');
+        document.body.style.overflow = '';
+        setTimeout(() => {
+            chatModal.style.display = 'none';
+        }, 280);
+    }
+
+    if (chatToggle) chatToggle.addEventListener('click', openChat);
+    if (chatClose) chatClose.addEventListener('click', closeChat);
+
+    if (chatModal) {
+        chatModal.addEventListener('click', function(e) {
+            if (e.target === chatModal) closeChat();
+        });
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && chatModal && chatModal.style.display !== 'none') {
+            closeChat();
+        }
+    });
+
+    pillBtns.forEach(pill => {
+        pill.addEventListener('click', () => {
+            const query = pill.getAttribute('data-query');
+            if (query && chatInput) {
+                chatInput.value = query;
+                sendAiMessage(query);
+            }
+        });
+    });
+
+    if (chatForm) {
+        chatForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const msg = chatInput.value.trim();
+            if (msg) {
+                sendAiMessage(msg);
+            }
+        });
+    }
+
+    function escapeHtml(text) {
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+    function formatMarkdown(text) {
+        let safe = escapeHtml(text);
+        safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        safe = safe.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        safe = safe.replace(/\n/g, '<br>');
+        return safe;
+    }
+
+    async function sendAiMessage(messageText) {
+        chatInput.value = '';
+        appendMessage('user', messageText);
+
+        const typingElem = document.createElement('div');
+        typingElem.className = 'ai-chat-bubble ai-bubble-assistant ai-typing-indicator';
+        typingElem.innerHTML = `
+            <div class="ai-bubble-sender">CashFlow AI</div>
+            <div class="ai-typing-dots"><span></span><span></span><span></span></div>
+        `;
+        chatMessages.appendChild(typingElem);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        try {
+            const resp = await fetch('/api/ai-chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ message: messageText })
+            });
+            const data = await resp.json();
+            typingElem.remove();
+
+            if (data.success && data.reply) {
+                appendMessage('assistant', data.reply);
+            } else {
+                appendMessage('assistant', 'Sorry, I could not compute that. Please try another question.');
+            }
+        } catch (err) {
+            console.error(err);
+            typingElem.remove();
+            appendMessage('assistant', 'Network error reaching CashFlow AI. Please try again.');
+        }
+    }
+
+    function appendMessage(sender, text) {
+        const bubble = document.createElement('div');
+        bubble.className = `ai-chat-bubble ${sender === 'user' ? 'ai-bubble-user' : 'ai-bubble-assistant'}`;
+        
+        const senderName = sender === 'user' ? 'You' : 'CashFlow AI';
+        const formatted = formatMarkdown(text);
+        
+        bubble.innerHTML = `
+            <div class="ai-bubble-sender">${senderName}</div>
+            <div class="ai-bubble-text">${formatted}</div>
+        `;
+        chatMessages.appendChild(bubble);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+});
+</script>
+{% endblock %}

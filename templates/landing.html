@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="topnav">
+    <div class="logo-block" style="margin-bottom:0;">
+        <div class="logo-mark">₹</div>
+        <div>
+            <div class="logo-title">CASHFLOW</div>
+            <div class="logo-subtitle">PERSONAL FINANCE, SIMPLIFIED</div>
+        </div>
+    </div>
+    <div class="nav-actions">
+        <a href="{{ url_for('auth', tab='login') }}" class="btn">Log In</a>
+        <a href="{{ url_for('auth', tab='register') }}" class="btn btn-outline">Sign Up</a>
+    </div>
+</div>
+
+<div class="shape-hero-wrapper">
+    <!-- Ambient glow backdrop -->
+    <div class="shape-hero-ambient"></div>
+
+    <!-- Floating Kokonut UI Shapes -->
+    <div class="shape-hero-shapes-container">
+        <!-- Tall rectangle - top left -->
+        <div class="elegant-shape shape-1" style="--w:320px; --h:500px; --rot:-8deg; --delay:0.2s; --rad:24px;">
+            <div class="elegant-shape-float float-1">
+                <div class="elegant-shape-inner shape-gradient-indigo"></div>
+            </div>
+        </div>
+
+        <!-- Wide rectangle - bottom right -->
+        <div class="elegant-shape shape-2" style="--w:580px; --h:200px; --rot:15deg; --delay:0.4s; --rad:20px;">
+            <div class="elegant-shape-float float-2">
+                <div class="elegant-shape-inner shape-gradient-rose"></div>
+            </div>
+        </div>
+
+        <!-- Square - middle left -->
+        <div class="elegant-shape shape-3" style="--w:290px; --h:290px; --rot:24deg; --delay:0.3s; --rad:32px;">
+            <div class="elegant-shape-float float-3">
+                <div class="elegant-shape-inner shape-gradient-violet"></div>
+            </div>
+        </div>
+
+        <!-- Small rectangle - top right -->
+        <div class="elegant-shape shape-4" style="--w:250px; --h:100px; --rot:-20deg; --delay:0.5s; --rad:14px;">
+            <div class="elegant-shape-float float-1">
+                <div class="elegant-shape-inner shape-gradient-amber"></div>
+            </div>
+        </div>
+
+        <!-- Medium rectangle - center right -->
+        <div class="elegant-shape shape-5" style="--w:400px; --h:150px; --rot:35deg; --delay:0.6s; --rad:18px;">
+            <div class="elegant-shape-float float-2">
+                <div class="elegant-shape-inner shape-gradient-emerald"></div>
+            </div>
+        </div>
+
+        <!-- Small square - bottom left -->
+        <div class="elegant-shape shape-6" style="--w:210px; --h:210px; --rot:-25deg; --delay:0.25s; --rad:26px;">
+            <div class="elegant-shape-float float-3">
+                <div class="elegant-shape-inner shape-gradient-blue"></div>
+            </div>
+        </div>
+
+        <!-- Wide bar - center bottom -->
+        <div class="elegant-shape shape-7" style="--w:440px; --h:120px; --rot:-12deg; --delay:0.75s; --rad:18px;">
+            <div class="elegant-shape-float float-1">
+                <div class="elegant-shape-inner shape-gradient-teal"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vignette overlay -->
+    <div class="shape-hero-vignette-bottom"></div>
+
+    <!-- Center Content -->
+    <div class="shape-hero-content">
+        <div class="shape-hero-eyebrow">
+            <span class="pulse-dot"></span>
+            <span>Free To Get Started</span>
+        </div>
+        <h1 class="shape-hero-title">
+            <span class="hero-title-main">Know exactly where</span><br>
+            <span class="hero-title-script">your money goes</span>
+        </h1>
+        <p class="shape-hero-sub">
+            CashFlow turns every rupee you spend into a clear, visual story.
+            Log expenses and income in seconds, watch spending categorize itself,
+            and see your real savings update instantly &mdash; no spreadsheets, no guesswork.
+        </p>
+        <div class="shape-hero-cta">
+            <a href="{{ url_for('auth', tab='register') }}" class="btn btn-hero">Start Tracking Free →</a>
+            <a href="{{ url_for('auth', tab='login') }}" class="btn btn-outline btn-hero-outline">Sign In to Vault</a>
+        </div>
+        <div class="land-stats">
+            <div>
+                <div class="land-stat-num">100%</div>
+                <div class="land-stat-label">Private &amp; Encrypted</div>
+            </div>
+            <div>
+                <div class="land-stat-num">₹0</div>
+                <div class="land-stat-label">Cost To Use</div>
+            </div>
+            <div>
+                <div class="land-stat-num">3</div>
+                <div class="land-stat-label">Steps To Start</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-header">
+    <span class="icon">✦</span>
+    <span class="title">What You Get</span>
+    <div class="rule"></div>
+</div>
+<div class="land-features">
+    <div class="land-feature-card">
+        <div class="land-feature-icon" style="background:#00ff9d1a; color:#00ff9d;">💳</div>
+        <div class="land-feature-title">Expense Logging</div>
+        <div class="land-feature-desc">Add every purchase with date, category, payment mode and notes in a few taps.</div>
+    </div>
+    <div class="land-feature-card">
+        <div class="land-feature-icon" style="background:#7c3aff1a; color:#7c3aff;">💵</div>
+        <div class="land-feature-title">Income Tracking</div>
+        <div class="land-feature-desc">Record every rupee coming in so your savings number is always accurate.</div>
+    </div>
+    <div class="land-feature-card">
+        <div class="land-feature-icon" style="background:#ff2d781a; color:#ff2d78;">🍩</div>
+        <div class="land-feature-title">Visual Breakdown</div>
+        <div class="land-feature-desc">An interactive chart shows exactly which categories are eating your budget.</div>
+    </div>
+    <div class="land-feature-card">
+        <div class="land-feature-icon" style="background:#38bdf81a; color:#38bdf8;">🔒</div>
+        <div class="land-feature-title">Private Vault</div>
+        <div class="land-feature-desc">Passwords are hashed with bcrypt and every account only sees its own data.</div>
+    </div>
+</div>
+
+<div style="height:1rem"></div>
+
+<div class="section-header">
+    <span class="icon">⚙</span>
+    <span class="title">How It Works</span>
+    <div class="rule"></div>
+</div>
+<div class="land-how">
+    <div>
+        <div class="land-step">
+            <div class="land-step-num">1</div>
+            <div>
+                <div class="land-step-title">Create your free account</div>
+                <div class="land-step-desc">Sign up with a username and password &mdash; no card, no email verification, no cost.</div>
+            </div>
+        </div>
+        <div class="land-step">
+            <div class="land-step-num">2</div>
+            <div>
+                <div class="land-step-title">Log expenses &amp; income</div>
+                <div class="land-step-desc">Add a transaction whenever you spend or earn; pick a category and payment mode.</div>
+            </div>
+        </div>
+        <div class="land-step">
+            <div class="land-step-num">3</div>
+            <div>
+                <div class="land-step-title">Watch your dashboard update</div>
+                <div class="land-step-desc">Totals, savings and the category chart refresh instantly with every entry.</div>
+            </div>
+        </div>
+    </div>
+    <div class="land-benefits">
+        <div class="land-benefits-title">Why people stick with CashFlow</div>
+        <div class="land-benefit-list">
+            <div class="land-benefit-item">
+                <span class="check">✓</span>
+                <span class="text">See your <b>real savings</b>, not just spending, calculated automatically from income minus expenses.</span>
+            </div>
+            <div class="land-benefit-item">
+                <span class="check">✓</span>
+                <span class="text">Spot overspending fast with a live category chart instead of scrolling through bank statements.</span>
+            </div>
+            <div class="land-benefit-item">
+                <span class="check">✓</span>
+                <span class="text">Export your full transaction history to CSV any time you need it for taxes or budgeting.</span>
+            </div>
+            <div class="land-benefit-item">
+                <span class="check">✓</span>
+                <span class="text">Every account is password-protected with bcrypt hashing &mdash; your data stays yours.</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="land-cta">
+    <div class="land-cta-title">Start tracking your money today</div>
+    <div class="land-cta-sub">It takes less than a minute to create an account and log your first expense.</div>
+    <div class="land-cta-actions">
+        <a href="{{ url_for('auth', tab='register') }}" class="btn">Create Free Account →</a>
+    </div>
+</div>
+
+<div class="land-footer">CASHFLOW — Your financial clarity engine</div>
+
+{% endblock %}
