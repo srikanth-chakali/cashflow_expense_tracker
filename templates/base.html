@@ -2,14 +2,29 @@
 <html lang="en" class="document-loading">
 <head>
 <meta charset="UTF-8">
+<meta name="description" content="CashFlow — Srikanth Chakali's personal expense tracker. Track daily expenses and income, manage monthly budgets, savings goals, recurring bills, reports, and AI insights.">
+<meta name="author" content="Srikanth Chakali">
+<meta name="keywords" content="Srikanth expense tracker, Srikanth Chakali, CashFlow, personal finance tracker, expense tracker, budget app, savings goals">
 <meta property="og:site_name" content="CashFlow">
+<meta property="og:title" content="CashFlow | Srikanth Chakali's Personal Expense Tracker">
+<meta property="og:description" content="Track expenses, income, monthly budgets, savings goals, recurring schedules, and AI financial insights with CashFlow by Srikanth Chakali.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cashflow-expense-tracker.vercel.app{{ request.path }}">
 <meta name="application-name" content="CashFlow">
+<link rel="canonical" href="https://cashflow-expense-tracker.vercel.app{{ request.path }}">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "CashFlow",
-  "url": "https://cashflow-expense-tracker.vercel.app/"
+  "alternateName": ["Srikanth Expense Tracker", "CashFlow Expense Tracker"],
+  "url": "https://cashflow-expense-tracker.vercel.app/",
+  "description": "Personal expense and finance tracker by Srikanth Chakali for managing expenses, income, budgets, savings goals, recurring bills, and reports.",
+  "author": {
+    "@type": "Person",
+    "name": "Srikanth Chakali",
+    "url": "https://github.com/srikanth-chakali"
+  }
 }
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -19,7 +34,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="google-site-verification" content="x-DERmOhAINNOU5nUkZNMsU2gHlmK01dMN5pGHF2gKA" />
-<title>{% block title %}CashFlow | Personal Expense Tracker{% endblock %}</title>
+<title>{% block title %}CashFlow | Srikanth Chakali's Personal Expense Tracker{% endblock %}</title>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 {% block extra_head %}{% endblock %}
