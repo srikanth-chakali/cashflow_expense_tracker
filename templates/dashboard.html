@@ -3,15 +3,17 @@
 {% block content %}
 
 <div class="topnav">
-    <div class="logo-block" style="margin-bottom:0;">
-        <div class="logo-mark">₹</div>
-        <div>
-            <div class="logo-title">CASHFLOW</div>
-            <div class="logo-subtitle">FINANCIAL DASHBOARD</div>
+    <div class="topnav-left">
+        <div class="logo-block" style="margin-bottom:0;">
+            <div class="logo-mark">₹</div>
+            <div>
+                <div class="logo-title">CASHFLOW</div>
+                <div class="logo-subtitle">FINANCIAL DASHBOARD</div>
+            </div>
         </div>
+        <span class="user-greeting">Welcome, <strong>{{ username or 'Friend' }}</strong></span>
     </div>
     <div class="topnav-right">
-        <span class="user-greeting">Welcome, <strong>{{ username or 'Friend' }}</strong></span>
         <a href="{{ url_for('transactions') }}" class="btn btn-ghost">Transactions</a>
         <a href="{{ url_for('budgets') }}" class="btn btn-ghost">Budgets</a>
         <a href="{{ url_for('savings_goals') }}" class="btn btn-ghost">Goals</a>

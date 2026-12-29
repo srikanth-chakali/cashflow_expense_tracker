@@ -11,8 +11,6 @@
         </div>
     </div>
     <div class="topnav-right">
-        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Dashboard</a>
-        <a href="{{ url_for('transactions') }}" class="btn btn-ghost">Transactions</a>
         <form method="POST" action="{{ url_for('logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-ghost">⏻&nbsp;&nbsp;LOGOUT</button>

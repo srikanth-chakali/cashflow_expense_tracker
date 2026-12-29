@@ -1050,6 +1050,12 @@ hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
    ============================================================ */
 
 /* Topnav User Greeting */
+.topnav-left {
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 3vw, 34px);
+    flex-wrap: wrap;
+}
 .topnav-right {
     display: flex;
     align-items: center;
@@ -1057,10 +1063,15 @@ hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
     flex-wrap: wrap;
 }
 .user-greeting {
-    color: #dbe6f4;
-    font-size: 1.05rem;
-    font-weight: 750;
-    letter-spacing: 0.01em;
+    position: relative;
+    padding-left: clamp(18px, 2.5vw, 28px);
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(219, 230, 244, 0.82);
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(1rem, 1.5vw, 1.18rem);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
 }
 .topnav-right .btn-ghost {
     min-height: 44px;
@@ -1068,8 +1079,10 @@ hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
 }
 .user-greeting strong {
     color: #f8fafc;
-    font-size: 1.12em;
-    font-weight: 900;
+    font-size: 1.08em;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-left: 4px;
 }
 
 /* Global Transition Smoothness */
@@ -2052,6 +2065,14 @@ hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
         align-items: stretch;
         gap: 16px;
     }
+    .topnav-left {
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .topnav-left .user-greeting {
+        padding-left: 0;
+        border-left: none;
+    }
     .topnav-right {
         width: 100%;
         display: grid;
@@ -2061,10 +2082,6 @@ hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
         background: rgba(255, 255, 255, 0.025);
         border: 1px solid var(--border);
         border-radius: 20px;
-    }
-    .topnav-right .user-greeting {
-        grid-column: 1 / -1;
-        padding: 2px 4px 6px;
     }
     .topnav-right > a,
     .topnav-right > form {
