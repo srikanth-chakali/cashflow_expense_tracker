@@ -1,5 +1,10 @@
 .env
+*.db
+*.sqlite
+*.sqlite3
 __pycache__/
-*.pyc
+*.py[cod]
 venv/
+.venv/
 .vscode/
+.pytest_cache/
